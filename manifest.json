@@ -1,0 +1,15 @@
+{
+  "name": "AI Meme Scanner",
+  "short_name": "Meme Scanner",
+  "description": "Scanner token meme Solana, BNB Chain, dan Ethereum. Simulasi saja, tanpa transaksi nyata.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050806",
+  "theme_color": "#050806",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
