@@ -190,6 +190,7 @@ function openSheet(key) {
   if (!t) return;
   state.selectedKey = key;
   const risk = scoreRisk(t);
+  const ev = evaluateToken(t);
   const isWatched = state.store.watchlist.includes(key);
   const sheet = document.getElementById("sheet");
   const panel = document.getElementById("panel");
@@ -205,6 +206,25 @@ function openSheet(key) {
       <div class="stat"><span>Harga</span><b>${fmtMoney(t.price)}</b></div>
       <div class="stat"><span>Skor Risiko</span><b class="${risk.level === "high" ? "dn" : risk.level === "mid" ? "up" : "up"}">${risk.score}/100 (${risk.label})</b></div>
     </div>
+    <div class="verdict ${ev.verdictCls}">
+  <b>${escapeHtml(ev.verdictTitle)}</b>
+  <div>${escapeHtml(ev.reasons.join(" · "))}</div>
+</div>
+<div class="section-lbl">Fundamental</div>
+<div class="kv">
+  <div><span>Umur Pair</span><b>${escapeHtml(ev.ageText)}</b></div>
+  <div><span>Vol / Liq</span><b>${escapeHtml(ev.volLiqText)}</b></div>
+  <div><span>MC / Liq</span><b>${escapeHtml(ev.mcLiqText)}</b></div>
+  <div><span>Status Harga</span><b>${t.price > 0 ? "Aktif" : "Kosong"}</b></div>
+</div>
+<div class="section-lbl">Tokenomik (Estimasi)</div>
+<div class="kv">
+  <div><span>Est. Supply (MC/Harga)</span><b>${escapeHtml(ev.estSupplyText)}</b></div>
+  <div><span>FDV / MC</span><b>${escapeHtml(ev.fdvMcRatio)}</b></div>
+</div>
+<div class="mu" style="font-size:11px;margin-top:6px">
+  Mint/Freeze authority, LP lock, &amp; top holders belum otomatis—cek manual sebelum entry nyata.
+</div>
     <ul style="padding-left:18px;font-size:13px;color:var(--mu)">${risk.flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("") || "<li>Tidak ada anomali dasar terdeteksi.</li>"}</ul>
     <input class="amt" id="simUsd" type="number" min="1" step="1" value="100" placeholder="Nominal simulasi (USD)">
     <div class="grid2">
