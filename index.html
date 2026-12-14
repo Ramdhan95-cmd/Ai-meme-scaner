@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Meme Scanner</title>
+<meta name="theme-color" content="#050806">
+<meta name="description" content="Scanner token meme Solana, BNB Chain, dan Ethereum dengan data DexScreener. Simulasi saja, tanpa transaksi nyata.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>AI MEME SCANNER<small>Simulasi, tanpa transaksi</small></div>
+  <form id="sf" autocomplete="off">
+    <input id="q" type="search" placeholder="Nama token atau contract address" enterkeyhint="search">
+    <button class="go" type="submit">Cari</button>
+  </form>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="view"></main>
+<nav id="nav">
+  <button data-tab="dash">Dashboard</button>
+  <button data-tab="scan">Scanner</button>
+  <button data-tab="sim">Simulator</button>
+  <button data-tab="watch">Watchlist</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+<script src="app1.js"></script>
+<script src="app2.js"></script>
+</body>
+</html>
