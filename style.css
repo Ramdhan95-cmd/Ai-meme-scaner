@@ -113,3 +113,18 @@ nav button.on::before { content: ""; position: absolute; top: -1px; left: 25%; r
   padding: 9px 14px; border-radius: 10px; z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s;
 }
 .toast.show { opacity: 1; }
+.verdict {
+  padding: 10px 12px; border-radius: 12px; margin: 10px 0;
+  border: 1px solid var(--line); font-size: 13px;
+}
+.verdict.ok { border-color: var(--gd); background: rgba(34, 224, 122, 0.09); }
+.verdict.warn { border-color: rgba(255, 176, 32, 0.5); background: rgba(255, 176, 32, 0.09); }
+.verdict.bad { border-color: rgba(255, 92, 108, 0.55); background: rgba(255, 92, 108, 0.10); }
+.verdict b { display: block; font-size: 14px; margin-bottom: 3px; }
+
+.section-lbl { font-size: 12px; color: var(--mu); margin: 10px 0 6px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kv div { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.kv span { display: block; font-size: 11px; color: var(--mu); }
+.kv b { font-size: 13px; font-variant-numeric: tabular-nums; }
+
