@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI Meme Scanner — Solana, Pump.fun & BNB</title>
+  <meta name="theme-color" content="#050806">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    :root {
+      --bg: #050806; --panel: #0b110d; --panel2: #111a14; --line: #1c2b21;
+      --g: #22e07a; --gd: #0f6b3a; --tx: #e8f4ec; --mu: #7f9587;
+      --rd: #ff5c6c; --am: #ffb020; --pu: #a855f7; --bn: #f3ba2f;
+    }
+    html, body {
+      background: var(--bg); color: var(--tx);
+      font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body { min-height: 100vh; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+    body.lock { overflow: hidden; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    header {
+      position: sticky; top: 0; z-index: 5;
+      background: rgba(5, 8, 6, 0.95); backdrop-filter: blur(8px);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 800; font-size: 18px; display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+    .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--g); box-shadow: 0 0 12px var(--g); }
+    .brand small { color: var(--mu); font-weight: 500; font-size: 12px; margin-left: auto; }
+
+    #sf { display: flex; gap: 8px; margin-bottom: 8px; }
+    #q { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .go { background: var(--g); color: #032012; border: 0; border-radius: 10px; padding: 0 16px; font-weight: 700; }
+
+    .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+    .chip { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--mu); white-space: nowrap; font-size: 13px; }
+    .chip.on { border-color: var(--g); color: var(--g); background: rgba(34, 224, 122, 0.08); }
+    .chip.pump.on { border-color: var(--pu); color: var(--pu); background: rgba(168, 85, 247, 0.12); }
+    .chip.bnb.on { border-color: var(--bn); color: var(--bn); background: rgba(243, 186, 47, 0.12); }
+
+    main { padding: 12px 14px; max-width: 740px; margin: 0 auto; }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .tiles > div, .card, .box, .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .tiles > div { padding: 10px; }
+    .tiles span, .stat span { display: block; color: var(--mu); font-size: 12px; }
+    .tiles b { font-size: 17px; font-variant-numeric: tabular-nums; }
+
+    .sub { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+    .sub .mu { margin-right: auto; font-size: 13px; }
+
+    .card {
+      display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center;
+      width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .av { width: 40px; height: 40px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--gd); color: var(--g); display: grid; place-items: center; font-weight: 700; overflow: hidden; }
+    .av img { width: 100%; height: 100%; object-fit: cover; }
+    .sym { font-weight: 700; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    
+    .tag { font-size: 10px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); color: var(--mu); font-weight: 600; text-transform: uppercase; }
+    .tag.sol { color: #14f195; border-color: rgba(20,241,149,.3); }
+    .tag.pump { color: #c084fc; border-color: rgba(192,132,252,.4); background: rgba(168,85,247,.1); }
+    .tag.bsc { color: #f3ba2f; border-color: rgba(243,186,47,.3); }
+
+    .pill { font-size: 10px; padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .pill.hot { color: #032012; background: var(--g); }
+    .pill.mid { color: var(--am); border: 1px solid rgba(255,176,32,.4); }
+    .pill.high { color: var(--rd); border: 1px solid rgba(255,92,108,.4); }
+
+    .nm { font-size: 13px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+    .meta { display: flex; gap: 10px; font-size: 12px; color: var(--mu); flex-wrap: wrap; margin-top: 3px; }
+    .meta b { color: var(--tx); font-weight: 500; }
+    .rt { text-align: right; font-variant-numeric: tabular-nums; }
+    .up { color: var(--g); font-weight: 600; }
+    .dn { color: var(--rd); }
+    .mu { color: var(--mu); }
+
+    .box { padding: 12px; margin-bottom: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: 0; }
+    .btn { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 13px; }
+    .btn.buy { background: var(--g); color: #032012; border-color: var(--g); font-weight: 700; }
+    .btn.sell { background: var(--rd); color: #2a0409; border-color: var(--rd); font-weight: 700; }
+
+    nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: rgba(5, 8, 6, 0.97); border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    nav button { background: none; border: 0; padding: 13px 4px; color: var(--mu); font-size: 13px; position: relative; }
+    nav button.on { color: var(--g); }
+    nav button.on::before { content: ""; position: absolute; top: -1px; left: 25%; right: 25%; height: 2px; background: var(--g); }
+
+    .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.68); display: flex; align-items: flex-end; }
+    .sheet[hidden] { display: none; }
+    .panel {
+      width: 100%; max-width: 740px; margin: 0 auto; max-height: 90vh; overflow: auto;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px 18px 0 0;
+      padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+    .stat { padding: 10px; }
+    .amt { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 6px 0; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); background: #142419; border: 1px solid var(--g);
+      padding: 9px 14px; border-radius: 10px; z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .loader { text-align: center; padding: 30px; color: var(--mu); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><i></i>AI MEME SCANNER<small>Live Radar · Simulasi</small></div>
+    <form id="sf" autocomplete="off">
+      <input id="q" type="search" placeholder="Cari token / tempel CA (Solana, Pump, BNB)">
+      <button class="go" type="submit">Scan</button>
+    </form>
+    <div class="chips" id="chainChips">
+      <button type="button" class="chip on" data-chain="all">Semua</button>
+      <button type="button" class="chip" data-chain="solana">Solana</button>
+      <button type="button" class="chip pump" data-chain="pumpfun">Pump.fun</button>
+      <button type="button" class="chip bnb" data-chain="bsc">BNB Chain</button>
+      <button type="button" class="chip" id="refreshBtn">↻ Scan Ulang</button>
+    </div>
+  </header>
+
+  <main id="view"><div class="loader">Memindai token meme potensial dari Solana, Pump.fun & BNB...</div></main>
+
+  <nav id="nav">
+    <button data-tab="dash" class="on">Dashboard</button>
+    <button data-tab="scan">Radar Naik</button>
+    <button data-tab="sim">Simulator</button>
+    <button data-tab="watch">Watchlist</button>
+  </nav>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="panel" id="panel"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORE_KEY = "ai_meme_multi_v2";
+    const state = {
+      tab: "dash",
+      chain: "all",      // all | solana | pumpfun | bsc
+      sort: "score",     // score | up | vol | new
+      onlyUp: true,      // Default filter: tampilkan yang berpotensi/naik
+      tokens: [],
+      loading: false,
+      store: loadStore()
+    };
+
+    function loadStore() {
+      try {
+        const d = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (d && typeof d === "object") return d;
+      } catch (_) {}
+      return { cashUsd: 1000, watchlist: [], positions: {} };
+    }
+    function saveStore() { localStorage.setItem(STORE_KEY, JSON.stringify(state.store)); }
+    function esc(s = "") {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function fmt(n) {
+      if (!Number.isFinite(n) || n <= 0) return "—";
+      if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+      if (n >= 1) return "$" + n.toFixed(2);
+      return "$" + n.toPrecision(3);
+    }
+
+    // Deteksi apakah token dari Pump.fun
+    function detectSource(pair) {
+      const addr = (pair.baseToken?.address || "").toLowerCase();
+      const dex = (pair.dexId || "").toLowerCase();
+      if (pair.chainId === "solana" && (addr.endsWith("pump") || dex.includes("pump"))) {
+        return "pumpfun";
+      }
+      return pair.chainId; // "solana" atau "bsc"
+    }
+
+    // AI Potential Score: menghitung momentum kenaikan + rasio volume vs market cap
+    function calcPotential(t) {
+      let pts = 0;
+      if (t.chg1h > 5) pts += 25;
+      if (t.chg24 > 20) pts += 25;
+      if (t.chg24 > 100) pts += 15;
+      // Rasio volume 24j dibanding market cap (tinggi = banyak minat beli)
+      if (t.mc > 0 && (t.vol / t.mc) > 0.5) pts += 25;
+      if (t.liq >= 15000) pts += 10;
+      // Penalti jika likuiditas terlalu kering (< $3K)
+      if (t.liq < 3000) pts -= 30;
+
+      const score = Math.max(5, Math.min(99, pts));
+      if (score >= 65 && t.liq >= 5000) return { score, cls: "hot", label: `Potensi ${score}%` };
+      if (t.liq < 5000) return { score, cls: "high", label: "Liq Tipis" };
+      return { score, cls: "mid", label: `Skor ${score}%` };
+    }
+
+    // Gabungkan data Trending Boosts + Search Solana/Pump/BNB agar dapat puluhan token live
+    async function scanMultiChain(customQuery = "") {
+      state.loading = true;
+      render();
+
+      const urls = customQuery
+        ? [`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(customQuery)}`]
+        : [
+            "https://api.dexscreener.com/token-boosts/top/v1",
+            "https://api.dexscreener.com/latest/dex/search?q=pump",
+            "https://api.dexscreener.com/latest/dex/search?q=solana%20meme",
+            "https://api.dexscreener.com/latest/dex/search?q=bsc%20meme"
+          ];
+
+      try {
+        const results = await Promise.allSettled(urls.map(u => fetch(u).then(r => r.json())));
+        const addressList = new Set();
+        const rawPairs = [];
+
+        for (const res of results) {
+          if (res.status !== "fulfilled" || !res.value) continue;
+          // Jika dari endpoint token-boosts (berupa array tokenAddress)
+          if (Array.isArray(res.value)) {
+            for (const item of res.value) {
+              if (["solana", "bsc"].includes(item.chainId) && item.tokenAddress) {
+                addressList.add(item.tokenAddress);
+              }
+            }
+          }
+          // Jika dari endpoint search (berupa { pairs: [...] })
+          if (Array.isArray(res.value.pairs)) {
+            rawPairs.push(...res.value.pairs);
+          }
+        }
+
+        // Ambil detail pair untuk token-token yang sedang di-boost (maks 30 alamat pertama)
+        if (addressList.size > 0 && !customQuery) {
+          const chunk = [...addressList].slice(0, 30).join(",");
+          try {
+            const pRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${chunk}`).then(r => r.json());
+            if (Array.isArray(pRes.pairs)) rawPairs.push(...pRes.pairs);
+          } catch (_) {}
+        }
+
+        const map = new Map();
+        for (const p of rawPairs) {
+          if (!["solana", "bsc"].includes(p.chainId)) continue;
+          const addr = p.baseToken?.address;
+          if (!addr) continue;
+
+          const key = `${p.chainId}:${addr}`;
+          const liq = Number(p.liquidity?.usd || 0);
+          const vol = Number(p.volume?.h24 || 0);
+          const prev = map.get(key);
+
+          // Ambil pair dengan likuiditas terbesar untuk token yang sama
+          if (!prev || liq > prev.liq) {
+            const source = detectSource(p);
+            const item = {
+              key,
+              chain: p.chainId,
+              source, // "solana" | "pumpfun" | "bsc"
+              address: addr,
+              symbol: p.baseToken?.symbol || "TOKEN",
+              name: p.baseToken?.name || "Unknown",
+              icon: p.info?.imageUrl || "",
+              price: Number(p.priceUsd || 0),
+              chg1h: Number(p.priceChange?.h1 || 0),
+              chg24: Number(p.priceChange?.h24 || 0),
+              vol,
+              liq,
+              mc: Number(p.fdv || p.marketCap || 0),
+              createdAt: Number(p.pairCreatedAt || 0),
+              url: p.url || ""
+            };
+            item.pot = calcPotential(item);
+            map.set(key, item);
+          }
+        }
+
+        state.tokens = [...map.values()];
+        checkTpSl();
+        toast(`Ditemukan ${state.tokens.length} token aktif (Solana, Pump.fun & BNB).`);
+      } catch (err) {
+        toast("Gagal memindai jaringan: " + err.message);
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    function checkTpSl() {
+      let changed = false;
+      for (const [key, pos] of Object.entries(state.store.positions)) {
+        const t = state.tokens.find(x => x.key === key);
+        if (!t || t.price <= 0 || pos.avgPrice <= 0) continue;
+        const pnl = ((t.price - pos.avgPrice) / pos.avgPrice) * 100;
+        const hitTp = pos.tpPct > 0 && pnl >= pos.tpPct;
+        const hitSl = pos.slPct > 0 && pnl <= -Math.abs(pos.slPct);
+        if ((hitTp || hitSl) && !pos.alerted) {
+          pos.alerted = true; changed = true;
+          toast(`Alert ${pos.symbol}: kena ${hitTp ? "TP" : "SL"} (${pnl.toFixed(1)}%)`);
+        }
+      }
+      if (changed) saveStore();
+    }
+
+    function filtered() {
+      return state.tokens
+        .filter(t => {
+          if (state.chain === "all") return true;
+          if (state.chain === "pumpfun") return t.source === "pumpfun";
+          if (state.chain === "solana") return t.chain === "solana";
+          return t.chain === state.chain;
+        })
+        .filter(t => !state.onlyUp || t.chg24 > 0 || t.chg1h > 0)
+        .sort((a, b) => {
+          if (state.sort === "up") return b.chg24 - a.chg24;
+          if (state.sort === "vol") return b.vol - a.vol;
+          if (state.sort === "new") return b.createdAt - a.createdAt;
+          return b.pot.score - a.pot.score;
+        });
+    }
+
+    function cardHtml(t) {
+      const badgeCls = t.source === "pumpfun" ? "pump" : t.chain === "bsc" ? "bsc" : "sol";
+      const badgeTxt = t.source === "pumpfun" ? "Pump.fun" : t.chain === "bsc" ? "BNB" : "Solana";
+      const avatar = t.icon
+        ? `<img src="${esc(t.icon)}" alt="" onerror="this.remove()">`
+        : esc(t.symbol.slice(0, 1).toUpperCase());
+
+      return `<button class="card" data-k="${esc(t.key)}">
+        <div class="av">${avatar}</div>
+        <div>
+          <div class="sym">
+            ${esc(t.symbol)}
+            <span class="tag ${badgeCls}">${badgeTxt}</span>
+            <span class="pill ${t.pot.cls}">${t.pot.label}</span>
+          </div>
+          <div class="nm">${esc(t.name)}</div>
+          <div class="meta"><span>Vol <b>${fmt(t.vol)}</b></span><span>Liq <b>${fmt(t.liq)}</b></span><span>MC <b>${fmt(t.mc)}</b></span></div>
+        </div>
+        <div class="rt">
+          <div>${fmt(t.price)}</div>
+          <div class="${t.chg24 >= 0 ? "up" : "dn"}">${t.chg24 >= 0 ? "+" : ""}${t.chg24.toFixed(1)}%</div>
+        </div>
+      </button>`;
+    }
+
+    function render() {
+      const view = document.getElementById("view");
+      if (state.loading && state.tokens.length === 0) {
+        view.innerHTML = `<div class="loader">Memindai token meme potensial dari Solana, Pump.fun & BNB...</div>`;
+        return;
+      }
+
+      const list = filtered();
+
+      if (state.tab === "sim") {
+        const entries = Object.entries(state.store.positions);
+        let equity = state.store.cashUsd;
+        const rows = entries.map(([k, p]) => {
+          const live = state.tokens.find(x => x.key === k);
+          const price = live?.price || p.avgPrice;
+          const val = p.qty * price;
+          equity += val;
+          const pnl = p.avgPrice > 0 ? ((price - p.avgPrice) / p.avgPrice) * 100 : 0;
+          return `<div class="row">
+            <div><b>${esc(p.symbol)}</b><div class="mu">TP ${p.tpPct || "-"}% · SL ${p.slPct || "-"}%</div></div>
+            <div class="rt"><div>${fmt(val)}</div><div class="${pnl >= 0 ? "up" : "dn"}">${pnl >= 0 ? "+" : ""}${pnl.toFixed(1)}%</div></div>
+          </div>`;
+        }).join("") || `<p class="mu">Belum ada posisi simulasi. Klik token lalu beli (simulasi).</p>`;
+
+        view.innerHTML = `
+          <div class="tiles">
+            <div><span>Cash</span><b>${fmt(state.store.cashUsd)}</b></div>
+            <div><span>Equity</span><b>${fmt(equity)}</b></div>
+            <div><span>Posisi</span><b>${entries.length}</b></div>
+          </div>
+          <div class="box"><h3 style="margin-bottom:8px">Portfolio Simulasi</h3>${rows}</div>`;
+        return;
+      }
+
+      if (state.tab === "watch") {
+        const wl = state.tokens.filter(t => state.store.watchlist.includes(t.key));
+        view.innerHTML = `<div class="box"><h3 style="margin-bottom:8px">Watchlist (${wl.length})</h3>${wl.map(cardHtml).join("") || `<p class="mu">Watchlist masih kosong.</p>`}</div>`;
+        bindCards();
+        return;
+      }
+
+      const totalVol = list.reduce((s, t) => s + t.vol, 0);
+      const hotCount = list.filter(t => t.pot.score >= 65).length;
+
+      view.innerHTML = `
+        <div class="tiles">
+          <div><span>Terdeteksi</span><b>${list.length} Token</b></div>
+          <div><span>Potensi Tinggi</span><b>${hotCount} Token</b></div>
+          <div><span>Total Vol 24j</span><b>${fmt(totalVol)}</b></div>
+        </div>
+        <div class="sub">
+          <button class="chip ${state.onlyUp ? "on" : ""}" id="toggleUp">${state.onlyUp ? "✓ Hanya yang Naik" : "Semua Trend"}</button>
+          <button class="chip ${state.sort === "score" ? "on" : ""}" data-sort="score">Potensi</button>
+          <button class="chip ${state.sort === "up" ? "on" : ""}" data-sort="up">% Naik</button>
+          <button class="chip ${state.sort === "vol" ? "on" : ""}" data-sort="vol">Volume</button>
+        </div>
+        ${list.slice(0, 50).map(cardHtml).join("") || `<div class="box"><p class="mu">Tidak ada token yang sesuai filter. Coba klik "Semua Trend" atau "Scan Ulang".</p></div>`}`;
+      bindCards();
+    }
+
+    function bindCards() {
+      document.querySelectorAll(".card[data-k]").forEach(el => {
+        el.addEventListener("click", () => openSheet(el.dataset.k));
+      });
+    }
+
+    function openSheet(key) {
+      const t = state.tokens.find(x => x.key === key);
+      if (!t) return;
+      const pos = state.store.positions[key];
+      const watched = state.store.watchlist.includes(key);
+      const sheet = document.getElementById("sheet");
+      const panel = document.getElementById("panel");
+      panel.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h2>${esc(t.symbol)}</h2><div class="mu">${esc(t.name)} · ${t.source.toUpperCase()}</div></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="wBtn">${watched ? "★ Watch" : "☆ Watch"}</button>
+            <button class="btn" id="xBtn">✕</button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="stat"><span>Harga</span><b>${fmt(t.price)}</b></div>
+          <div class="stat"><span>Skor Potensi</span><b>${t.pot.score}/100 (${t.chg24 >= 0 ? "+" : ""}${t.chg24.toFixed(1)}%)</b></div>
+          <div class="stat"><span>Likuiditas</span><b>${fmt(t.liq)}</b></div>
+          <div class="stat"><span>Volume 24j</span><b>${fmt(t.vol)}</b></div>
+        </div>
+        <div class="mu" style="font-size:11px;word-break:break-all;margin:6px 0">CA: ${esc(t.address)}</div>
+        <input class="amt" id="usdInp" type="number" min="1" value="100" placeholder="Nominal USD">
+        <div class="grid2">
+          <input class="amt" id="tpInp" type="number" min="0" value="${pos?.tpPct ?? 50}" placeholder="Target TP (%)">
+          <input class="amt" id="slInp" type="number" min="0" value="${pos?.slPct ?? 20}" placeholder="Batas SL (%)">
+        </div>
+        <div class="grid2">
+          <button class="btn buy" id="buyBtn">Beli Simulasi</button>
+          <button class="btn sell" id="sellBtn">Jual Semua</button>
+        </div>`;
+      sheet.hidden = false;
+      document.body.classList.add("lock");
+
+      panel.querySelector("#xBtn").onclick = () => { sheet.hidden = true; document.body.classList.remove("lock"); };
+      panel.querySelector("#wBtn").onclick = () => {
+        const i = state.store.watchlist.indexOf(key);
+        if (i >= 0) state.store.watchlist.splice(i, 1); else state.store.watchlist.push(key);
+        saveStore(); openSheet(key);
+      };
+      panel.querySelector("#buyBtn").onclick = () => {
+        const usd = Number(panel.querySelector("#usdInp").value || 0);
+        const tpPct = Number(panel.querySelector("#tpInp").value || 0);
+        const slPct = Number(panel.querySelector("#slInp").value || 0);
+        if (usd <= 0 || usd > state.store.cashUsd || t.price <= 0) return toast("Saldo atau harga tidak valid.");
+        const prev = state.store.positions[key] || { symbol: t.symbol, qty: 0, avgPrice: t.price, tpPct, slPct, alerted: false };
+        const qty = usd / t.price;
+        const tot = prev.qty + qty;
+        prev.avgPrice = ((prev.qty * prev.avgPrice) + usd) / tot;
+        prev.qty = tot; prev.tpPct = tpPct; prev.slPct = slPct; prev.alerted = false;
+        state.store.positions[key] = prev;
+        state.store.cashUsd -= usd;
+        saveStore(); toast(`Simulasi beli ${t.symbol} $${usd}`);
+      };
+      panel.querySelector("#sellBtn").onclick = () => {
+        const p = state.store.positions[key];
+        if (!p || p.qty <= 0 || t.price <= 0) return toast("Tidak ada posisi.");
+        state.store.cashUsd += p.qty * t.price;
+        delete state.store.positions[key];
+        saveStore(); toast(`Simulasi jual ${t.symbol}`);
+      };
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    document.getElementById("sf").addEventListener("submit", e => {
+      e.preventDefault();
+      const q = document.getElementById("q").value.trim();
+      scanMultiChain(q);
+    });
+
+    document.getElementById("chainChips").addEventListener("click", e => {
+      if (e.target.id === "refreshBtn") return scanMultiChain();
+      const b = e.target.closest("[data-chain]");
+      if (!b) return;
+      state.chain = b.dataset.chain;
+      document.querySelectorAll("#chainChips [data-chain]").forEach(x => x.classList.toggle("on", x === b));
+      render();
+    });
+
+    document.getElementById("nav").addEventListener("click", e => {
+      const b = e.target.closest("[data-tab]"); if (!b) return;
+      state.tab = b.dataset.tab;
+      document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
+      render();
+    });
+
+    document.addEventListener("click", e => {
+      if (e.target.id === "toggleUp") {
+        state.onlyUp = !state.onlyUp;
+        render();
+        return;
+      }
+      const s = e.target.closest("[data-sort]");
+      if (s) { state.sort = s.dataset.sort; render(); }
+    });
+
+    scanMultiChain();
+  </script>
+</body>
+</html>
